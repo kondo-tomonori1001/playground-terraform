@@ -26,7 +26,7 @@ resource "google_storage_bucket" "json_bucket" {
   name                        = var.bucket_name
   location                    = var.region # CloudStorageはリージョン設定が必須
   uniform_bucket_level_access = true       # 権限管理をIAMで行う
-  public_access_prevention    = "enforced" # 一般公開しない
+  public_access_prevention    = "inherited" # 一般公開
 }
 
 # バックエンドバケットの作成
@@ -57,3 +57,11 @@ resource "google_compute_global_forwarding_rule" "json_http_rule" {
   target     = google_compute_target_http_proxy.json_http_proxy.id
   port_range = "80"
 }
+
+# Cloud Storageへのアクセス許可
+resource "google_storage_bucket_iam_member" "public_read" {
+  bucket = google_storage_bucket.json_bucket.name
+  role   = "roles/storage.objectViewer"
+  member = "allUsers"
+}
+
