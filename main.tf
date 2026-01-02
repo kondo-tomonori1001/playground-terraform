@@ -35,3 +35,25 @@ resource "google_compute_backend_bucket" "json_backend" {
   bucket_name = google_storage_bucket.json_bucket.name
   enable_cdn  = true
 }
+
+# URL Map（Backend Bucket を指定）の作成
+# json-url-map という名前のURL Mapに来たリクエストを、json-backend というバックエンドバケットに転送する設定
+resource "google_compute_url_map" "json_url_map" {
+  name            = "json-url-map"
+  default_service = google_compute_backend_bucket.json_backend.id
+}
+
+# HTTP Proxyの作成
+# json-http-proxy という名前のHTTP Proxyに来たリクエストを、json-url-map というURL Mapに転送する設定
+resource "google_compute_target_http_proxy" "json_http_proxy" {
+  name    = "json-http-proxy"
+  url_map = google_compute_url_map.json_url_map.id
+}
+
+# Forwarding Ruleの作成
+# グローバルIPアドレスの80番ポートに来たリクエストを、json-http-proxy というHTTP Proxyに転送する設定
+resource "google_compute_global_forwarding_rule" "json_http_rule" {
+  name       = "json-http-rule"
+  target     = google_compute_target_http_proxy.json_http_proxy.id
+  port_range = "80"
+}
